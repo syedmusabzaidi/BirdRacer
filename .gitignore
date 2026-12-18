@@ -1,0 +1,10 @@
+/build/
+/dist/
+/Releases/
+*.log
+
+settings.cfg
+settings.cfg.ghost26-*
+settings.cfg.ghost27-*
+
+/assets/audio/*.mp3

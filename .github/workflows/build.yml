@@ -1,0 +1,66 @@
+name: Build Bird Racer
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Release on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libasound2-dev libgl1-mesa-dev \
+            libglu1-mesa-dev libx11-dev libxrandr-dev libxi-dev libxcursor-dev \
+            libxinerama-dev libxext-dev xvfb xauth libgl1-mesa-dri
+
+      - name: Build Windows executable
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: call build_windows.bat
+
+      - name: Build Linux or macOS executable
+        if: runner.os != 'Windows'
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF
+          cmake --build build --config Release --target BirdRacerV2 --parallel
+          cmake --install build --config Release --prefix "$PWD/dist" --component BirdRacerV2Runtime
+          test -x dist/BirdRacerV2
+
+      - name: Run Linux tests
+        if: runner.os == 'Linux'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          cmake -S . -B build -DBIRD_TESTS=ON
+          cmake --build build --parallel
+          xvfb-run -a ctest --test-dir build -C Release --output-on-failure
+
+      - name: Run Windows and macOS simulation tests
+        if: runner.os != 'Linux'
+        run: |
+          cmake -S . -B build -DBIRD_TESTS=ON
+          cmake --build build --config Release --target BirdBalance BirdSmoke --parallel
+          ctest --test-dir build -C Release -R '^(Balance|FlightLogic)$' --output-on-failure --no-tests=error
+
+      - name: Upload executable
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BirdRacerV2-${{ runner.os }}-${{ runner.arch }}
+          path: dist/
+          if-no-files-found: error
