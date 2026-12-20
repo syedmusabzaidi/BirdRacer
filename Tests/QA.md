@@ -64,6 +64,8 @@ FlightLogic checks the ten course lengths, reverse headings, minimum feature gap
 
 ## HUD and pickup checks
 
+- With Race stats Off, the left diagnostics must stay hidden in every race mode. Set it to 3 seconds and check that it appears only after GO and disappears after three race seconds. Press F3 to preview it again or hide it immediately. Restart a race and confirm the timer resets. The usual speedometer stays visible. Controls checks the default, settings save/load, F3 and the timer across all seven modes.
+
 - Compare the home version with the CMake project version. Watch the menu bird fly past an obstacle row.
 - Start a race and trigger slipstream during the first five seconds. Check both popup rows stay clear of controls and each queued message gets 1.5 seconds.
 - Swap with another player and a bot. Check the user's target name, the displaced player's message and a blocked attempt.
