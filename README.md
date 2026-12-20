@@ -42,7 +42,7 @@ Choose **1 Player + Bots**, **2 Players Split-Screen**, or **2 Players Split-Scr
 | Roll left / right | Q / E | Comma / Period | LB / RB |
 | Flight assist | F | Slash | Y |
 
-The first two connected pads in slot order control P1 and P2 alongside their keyboard controls. In the additional three- and four-player modes, P1 and P2 use the keyboard and the first two connected pads control P3 and P4. If a required pad disconnects and there is no spare, the race pauses. Reconnect a controller and resume. Solo accepts both keyboard layouts for all actions. Esc or P pauses the race. Losing focus also pauses racing. The cursor returns on pause. Minimum window size is 640×360. F3 toggles diagnostics.
+The first two connected pads in slot order control P1 and P2 alongside their keyboard controls. In the additional three- and four-player modes, P1 and P2 use the keyboard and the first two connected pads control P3 and P4. If a required pad disconnects and there is no spare, the race pauses. Reconnect a controller and resume. Solo accepts both keyboard layouts for all actions. Esc or P pauses the race. Losing focus also pauses racing. The cursor returns on pause. Minimum window size is 640×360. F3 shows the optional diagnostics panel for three race seconds; press it again to hide the panel immediately.
 
 Throttle is automatic. In solo, the arrows also steer and pitch. Hold Ctrl to brake and steer to drift. The boost meter starts at 35%. Each ring gives a speed burst and adds energy, with a bigger reward for a center hit. Hold Space or Enter to spend the stored energy. Regular ring positions are spaced by 84, 108 or 132 units on Easy, Medium or Hard respectively and cycle through blue, green, purple, orange, pink and yellow.
 
@@ -125,7 +125,7 @@ Before redistributing any MP3, confirm you have redistribution rights for that r
 
 Settings and new ghosts share a BirdRacer folder under %APPDATA% on Windows, ~/Library/Application Support on macOS, and $XDG_CONFIG_HOME or ~/.config on Linux. On first launch, an existing settings.cfg beside the executable is copied into that folder. If the folder cannot be created the game uses the original location.
 
-Choose **Audio and Video Settings**. Use W/S or Up/Down to select a row and A/D or Left/Right to adjust it. You can also drag sliders, click a choice or use the gamepad. Enter or A switches between the two choices on video rows. Brightness is neutral at 50%. The pause menu has separate Master, SFX and Music sliders. If no playback device is available the game continues silently.
+Choose **Audio and Video Settings**. Use W/S or Up/Down to select a row and A/D or Left/Right to adjust it. You can also drag sliders, click a choice or use the gamepad. Enter or A switches between the two choices on video rows. Brightness is neutral at 50%. Race stats is Off by default. Choose 3 seconds to show the left-hand diagnostics panel briefly after GO in every mode. This does not change the normal speedometer or boost meter. The pause menu has separate Master, SFX and Music sliders. If no playback device is available the game continues silently.
 
 New installs start in borderless fullscreen. F11 or Alt+Enter switches to a resizable window and back. The 1280×720 layout scales with black bars as needed. Existing settings override the default. The picture keeps its aspect ratio and the mouse follows the scaled layout. The frame cap applies to all players. Simulation stays at 120 Hz.
 
@@ -138,6 +138,7 @@ The game saves `settings.cfg` in the user folder when you leave settings or clos
 | msaa | 0 off, 4 for 4x when supported | 4 |
 | reflections | 0 off, 1 on for supported solo views | 1 |
 | bloom | 0 off, 1 on | 1 |
+| raceStats | 0 hidden, 1 visible for three seconds after GO | 0 |
 
 The credits scroll automatically. Edit the lines in `src/Credits.hpp` and rebuild to change the story.
 
