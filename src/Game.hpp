@@ -84,7 +84,9 @@ private:
     bool finishReplay=true;
     void cinematic();
     void beginCountdown();
-    bool debug = false;
+    bool raceStats = false;
+    double statsUntil = 0;
+    bool statsVisible() const;
     bool panelError = false;
     int missingPad = 0;
     Screen next = Screen::HOME;
