@@ -32,6 +32,7 @@ void testModes() {
         Game game(file);
         assert(game.ui.course==3 && game.picks[0]==4 && !game.ui.countdown);
         assert(game.ui.difficulty==2 && game.scene.reduced && game.scene.baseFov==90);
+        assert(!game.raceStats && !game.statsVisible());
         pads[0]=pads[2]=false;
         pads[1]=pads[3]=true;
         game.count=4;
@@ -193,6 +194,46 @@ void testModes() {
             game.enter();
         }
     }
+    std::ofstream(file) << "raceStats 1\nreduce 1\n";
+    {
+        Game game(file);
+        assert(game.raceStats);
+        for (int mode=0;mode<7;++mode) {
+            game.mode=mode;
+            game.count=mode==0 || mode>=5 ? 1 : std::max(2,mode);
+            game.ui.countdown=mode%2==0;
+            game.next=Screen::RACING;
+            game.enter();
+            assert(!game.statsVisible());
+            while (game.intro || game.countdown) game.step();
+            assert(game.elapsed==0 && game.statsVisible());
+            for (int i=0;i<350;++i) game.step();
+            assert(game.statsVisible());
+            for (int i=0;i<12;++i) game.step();
+            assert(!game.statsVisible());
+            if (mode==0) {
+                pressed[KEY_F3]=true;
+                game.controls();
+                pressed[KEY_F3]=false;
+                assert(game.statsUntil==game.elapsed+3.);
+                game.state=game.next=Screen::RACING;
+                assert(game.statsVisible());
+                pressed[KEY_F3]=true;
+                game.controls();
+                pressed[KEY_F3]=false;
+                assert(game.statsUntil==0.);
+            }
+        }
+        game.raceStats=false;
+        game.next=Screen::RACING;
+        game.enter();
+        while (game.intro || game.countdown) game.step();
+        assert(!game.statsVisible());
+    }
+    {
+        Game game(file);
+        assert(!game.raceStats);
+    }
     std::remove(file);
     std::remove("bird-modes-test.cfg.ghost27-2-3");
 }
@@ -350,18 +391,21 @@ int main() {
             moveDown();
             tap(GAMEPAD_BUTTON_LEFT_FACE_LEFT);
         }
+        for (int i=0;i<6;++i) moveDown();
+        tap(GAMEPAD_BUTTON_LEFT_FACE_RIGHT);
         tap(GAMEPAD_BUTTON_RIGHT_FACE_RIGHT);
         std::ifstream input(file);
         std::map<std::string,float> saved;
         std::string key;
         float value;
         while (input>>key>>value) saved[key]=value;
-        assert(saved.size()==48 && saved.at("fps")==60 && saved.at("msaa")==0);
+        assert(saved.size()==49 && saved.at("fps")==60 && saved.at("msaa")==0);
         assert(saved.at("master")==1 && saved.at("sfx")==0);
         assert(saved.at("music")==.42f && saved.at("brightness")==.7f);
         assert(saved.at("reflections")==0 && saved.at("bloom")==0);
         assert(saved.at("fullscreen")==0);
         assert(saved.at("quality")==1 && saved.at("finishReplay")==1);
+        assert(saved.at("raceStats")==1);
         pressed[KEY_ESCAPE]=true;
         game.frame(.04);
         pressed[KEY_ESCAPE]=false;
