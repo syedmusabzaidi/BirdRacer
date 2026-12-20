@@ -53,7 +53,8 @@ void Game::settings() {
     float* levels[]{&ui.volume[0], &ui.music, &ui.volume[1], &brightness};
     const char* labels[]{"Master volume","Music volume","SFX volume","Brightness",
                          "Fullscreen","Frame rate","Anti-aliasing","Water reflections","Bloom","Field of view","Reduce motion","Keyboard controls",
-                         "Graphics quality","Finish replay"};
+                         "Graphics quality","Finish replay","Race stats"};
+    int rows = int(std::size(labels));
     bool active = state == next;
     bool click = active && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
     auto mouse = menuMouse();
@@ -62,15 +63,15 @@ void Game::settings() {
     int dx = ui.pad.x;
     if (horizontal()<0 || IsKeyPressedRepeat(KEY_LEFT) || IsKeyPressedRepeat(KEY_A)) dx = -1;
     if (horizontal()>0 || IsKeyPressedRepeat(KEY_RIGHT) || IsKeyPressedRepeat(KEY_D)) dx = 1;
-    if (active && slider < 0) cursor = (cursor + dy + 14) % 14;
+    if (active && slider < 0) cursor = (cursor + dy + rows) % rows;
     DrawRectangle(0,0,1280,720,Fade(ink,.72f));
     DrawRectangleRounded({186,18,908,610},.055f,8,Fade(ink,.85f));
     DrawText("SETTINGS",214,34,39,WHITE);
     DrawText("AUDIO    /    VIDEO    /    INPUT",710,47,20,mint);
     constexpr Color slate{40,61,101,255};
-    for (int i=0; i<14; ++i) {
-        int y = 102 + i*39;
-        Rectangle row{210,float(y-19),860,38};
+    for (int i=0; i<rows; ++i) {
+        int y = 99 + i*36;
+        Rectangle row{210,float(y-17),860,35};
         bool hit = over(row);
         if (active && hit && slider < 0 && (moved() || click)) {
             cursor = i;
@@ -117,7 +118,7 @@ void Game::settings() {
         }
         bool high = i==4 ? fullscreen : i==5 ? fps==60 : i==6 ? scene.aa :
                     i==7 ? scene.reflections : i==8 ? scene.bloom : i==12 ? scene.high :
-                    i==13 ? finishReplay : scene.reduced;
+                    i==13 ? finishReplay : i==14 ? raceStats : scene.reduced;
         bool choice = high;
         if (active && on && slider<0) {
             if (dx) choice = dx>0;
@@ -136,14 +137,16 @@ void Game::settings() {
                 scene.releaseReflection();
             }
             if (i==13) finishReplay=choice;
+            if (i==14) raceStats=choice;
             audio.play(Cue::Click);
         }
         for (int j=0; j<2; ++j) {
             int x=530+218*j;
             bool selected = j==int(choice);
-            const char* text = i==12 ? (j ? "High" : "Balanced") : i==5 ? (j ? "60 FPS" : "30 FPS") :
+            const char* text = i==14 ? (j ? "3 seconds" : "Off") :
+                               i==12 ? (j ? "High" : "Balanced") : i==5 ? (j ? "60 FPS" : "30 FPS") :
                                j ? (i==6 ? "4x" : "On") : "Off";
-            DrawRectangleRounded({float(x),float(y-17),208,34},.3f,6,selected ? color : Fade(WHITE,.09f));
+            DrawRectangleRounded({float(x),float(y-16),208,32},.3f,6,selected ? color : Fade(WHITE,.09f));
             DrawText(text,x+104-MeasureText(text,18)/2,y-9,18,selected ? ink : WHITE);
         }
     }

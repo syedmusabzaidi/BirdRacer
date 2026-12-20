@@ -154,6 +154,7 @@ Game::Game(const char* configFile) {
         if (key=="fov") scene.baseFov=float(std::clamp(value,45.,90.));
         if (key=="quality") scene.high=value>=.5;
         if (key=="finishReplay") finishReplay=value>=.5;
+        if (key=="raceStats") raceStats=value>=.5;
         if (key=="reduce") scene.reduced=value>=.5;
         for (int i=0;i<22;++i)
             if (key=="key"+std::to_string(i) && i%11!=7) {
@@ -208,7 +209,8 @@ void Game::save() {
          << "\nbloom " << scene.bloom << '\n';
     file << "bird " << picks[0] << "\ntrack " << ui.course << "\ndifficulty " << ui.difficulty
          << "\ncountdown " << ui.countdown << "\nfov " << scene.baseFov << "\nreduce " << scene.reduced << '\n';
-    file << "quality " << scene.high << "\nfinishReplay " << finishReplay << '\n';
+    file << "quality " << scene.high << "\nfinishReplay " << finishReplay
+         << "\nraceStats " << raceStats << '\n';
     file << "controls 2\n";
     for (int i=0;i<22;++i) if (i%11!=7) file << "key" << i << ' ' << keys.code[i] << '\n';
     file << std::setprecision(17);
@@ -326,6 +328,7 @@ void Game::start() {
     if (ui.cup && !round) firstTrack=ui.course;
     if (mode==5) loadReplay();
     elapsed = accumulator = 0;
+    statsUntil = raceStats ? 3. : 0.;
     countdown = ui.countdown ? int(std::lround(3 / config::timing.step)) : 0;
     intro=scene.reduced ? 120 : 240;
     replayTick=0;
@@ -363,8 +366,14 @@ void Game::checkPads() {
     }
 }
 
+bool Game::statsVisible() const {
+    return state==Screen::RACING && state==next && !intro && !countdown &&
+           !replayTick && elapsed<statsUntil;
+}
+
 void Game::controls() {
-    if (IsKeyPressed(KEY_F3)) debug = !debug;
+    if (state==Screen::RACING && !intro && !countdown && !replayTick && IsKeyPressed(KEY_F3))
+        statsUntil = statsVisible() ? 0. : elapsed+3.;
     if (state==Screen::RACING && replayTick) {
         if (menuEnter() || ui.pad.accept) go(Screen::RESULTS);
         return;
@@ -764,7 +773,7 @@ void Game::drawRace(int steps, double dt) {
             if (count>1 && state==Screen::RACING && showKeys && elapsed<5 && !countdown) hints(i);
             if (p.finish) DrawText("FINISHED", count == 2 ? 216 : 530, 170, 38, WHITE);
         }
-        if (debug) ui.debug(race, dt, steps);
+        if (statsVisible()) ui.debug(race, dt, steps);
         if (p.panel.id) {
             EndTextureMode();
             if (canvas.id) BeginTextureMode(canvas);
