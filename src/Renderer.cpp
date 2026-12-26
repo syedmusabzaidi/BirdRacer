@@ -645,6 +645,45 @@ void river(const Track& track, float distance, Color color) {
     }
 }
 
+// Follows the renderer clock, so item animation stops with the game.
+float animClock=0;
+
+// Each powerup has its own silhouette, so it reads without relying on colour.
+void pickup(Vector3 p,Vector3 right,Powerup item,Color c,float t) {
+    auto at=[&](float x,float y){auto v=Vector3Add(p,Vector3Scale(right,x)); v.y+=y; return v;};
+    auto bar=[&](float x,float y,float x2,float y2,float w,Color k){
+        DrawCylinderEx(at(x,y),at(x2,y2),w,w,7,k); DrawSphereEx(at(x2,y2),w,5,7,k);};
+    auto loop=[&](float rx,float ry,int n,float turn,float w,Color k){
+        for(int i=0;i<n;++i){float a=turn+i*2*PI/n,b=a+2*PI/n;
+            bar(rx*std::cos(a),ry*std::sin(a),rx*std::cos(b),ry*std::sin(b),w,k);}};
+    switch(item) {
+    case Powerup::Shield:   // hexagon badge with a cross
+        loop(1.7f,1.7f,6,PI/2,.2f,c);
+        bar(0,-.9f,0,.9f,.24f,WHITE); bar(-.7f,.2f,.7f,.2f,.24f,WHITE); break;
+    case Powerup::Boost:    // stacked arrows
+        for(float y : {-1.2f,-.2f,.8f}) {
+            float k=std::fmod(t+y,1.f)<.5f ? .34f : .24f;
+            bar(-1.2f,y,0,y+.9f,k,c); bar(1.2f,y,0,y+.9f,k,c);
+        } break;
+    case Powerup::Dirt:     // lumpy mud clump
+        DrawSphereEx(p,.95f,7,9,c);
+        for(int i=0;i<6;++i){float a=i*PI/3+t*.3f;
+            DrawSphereEx(at(1.2f*std::cos(a),1.1f*std::sin(a)),i%2?.42f:.62f,6,8,{112,70,42,255});} break;
+    case Powerup::Teleport: // twin spinning portal
+        loop(1.8f*std::fabs(std::cos(t*.7f))+.15f,1.8f,14,0,.13f,c);
+        loop(1.8f,1.8f*std::fabs(std::sin(t*.7f))+.15f,14,0,.13f,WHITE);
+        DrawSphereEx(p,.45f,7,9,c); break;
+    case Powerup::Magnet:   // horseshoe with white tips
+        for(int i=0;i<8;++i){float a=PI+i*PI/8,b=a+PI/8;
+            bar(1.15f*std::cos(a),1.15f*std::sin(a),1.15f*std::cos(b),1.15f*std::sin(b),.38f,c);}
+        for(float x : {-1.15f,1.15f}){bar(x,0,x,.9f,.38f,c); bar(x,1.f,x,1.55f,.4f,WHITE);} break;
+    case Powerup::Pulse: {  // core with expanding shockwaves
+        DrawSphereEx(p,.55f,8,10,WHITE);
+        for(float o : {0.f,.5f}){float g=std::fmod(t*.35f+o,1.f);
+            loop(.7f+1.3f*g,.7f+1.3f*g,14,0,.18f*(1-g)+.05f,c);} break; }
+    case Powerup::None: break;
+    }
+}
 void scenery(const Track& track, const Feature& obj, bool close) {
     Sample s = track.sample(obj.distance);
     Vector3 p = s.offset(obj.side,obj.height);
@@ -707,17 +746,9 @@ void scenery(const Track& track, const Feature& obj, bool close) {
             }
         }
     } else if (obj.kind == Kind::Pickup) {
-        float t=float(GetTime())*3+obj.distance;
+        float t=animClock*3+obj.distance;
         p.y+=.34f*std::sin(t);
-        for (float sign : {-1.f,1.f}) {
-            auto tip=Vector3Add(p,{0,sign*1.85f,0});
-            DrawCylinderEx(p,tip,1.25f,.04f,close ? 10 : 5,obj.color);
-            for (int j=0;j<4;++j) {
-                float a=t+j*PI/2;
-                auto edge=Vector3Add(p,{1.48f*std::cos(a),0,1.48f*std::sin(a)});
-                DrawCylinderEx(edge,tip,.09f,.09f,5,WHITE);
-            }
-        }
+        pickup(p,s.right,obj.item,obj.color,t);
     }
 }
 void spring(Vector3& point, Vector3& velocity, Vector3 goal, float k, float dt) {
@@ -727,21 +758,24 @@ void spring(Vector3& point, Vector3& velocity, Vector3 goal, float k, float dt) 
     point = Vector3Add(point, Vector3Scale(velocity, dt));
 }
 
+// Jewelled ring: coloured band, ivory inner trim and slowly orbiting crystals.
 void hoop(Vector3 center, Vector3 right, float radius, Color color, int segments) {
-    auto point=[&](float a){
-        auto v=Vector3Add(center,Vector3Scale(right,radius*std::cos(a)));
-        v.y+=radius*std::sin(a);
+    auto point=[&](float a,float d){
+        auto v=Vector3Add(center,Vector3Scale(right,d*std::cos(a)));
+        v.y+=d*std::sin(a);
         return v;
     };
-    float step=2*PI/segments;
-    Vector3 towards=Vector3Scale(Vector3CrossProduct(right,up),.2f);
-    auto p=point(0);
+    float step=2*PI/segments, turn=animClock*.6f;
     for (int i=0;i<segments;++i) {
-        auto q=point((i+1)*step);
-        DrawCylinderEx(p,q,.165f,.165f,7,{15,28,48,255});
-        DrawCylinderEx(Vector3Add(p,towards),Vector3Add(q,towards),.115f,.115f,6,color);
-        if(i%(segments/8)==segments/16) DrawCylinderEx(p,q,.24f,.24f,6,{21,36,55,255});
-        p=q;
+        float a=i*step, b=a+step;
+        DrawCylinderEx(point(a,radius),point(b,radius),.2f,.2f,7,color);
+        DrawCylinderEx(point(a,radius-.32f),point(b,radius-.32f),.06f,.06f,5,{255,250,225,255});
+    }
+    for (int i=0;i<8;++i) {
+        float a=turn+i*PI/4, size=i%2 ? .5f : .85f;
+        auto mid=point(a,radius+.25f);
+        DrawCylinderEx(mid,point(a,radius+.25f+size),.27f,0,4,color);
+        DrawCylinderEx(mid,point(a,radius-.1f),.27f,0,4,WHITE);
     }
 }
 
@@ -1043,6 +1077,7 @@ void Renderer::draw(const Track& track, const Bird& bird, float alpha, const Fie
     view.position.y = std::max(view.position.y, 0.6f);
     bool ice = track.night();
     float t = phase*.1f;
+    animClock = phase*.1f;
     Vector3 facing=Vector3Normalize(Vector3Subtract(view.target,view.position));
     auto backdrop=[&](float scale) {
     ClearBackground(ice ? DARKBLUE : SKYBLUE);
@@ -1213,7 +1248,7 @@ void Renderer::draw(const Track& track, const Bird& bird, float alpha, const Fie
                       light(*it);
             if (it->kind==Kind::Pickup) {
                 c.a=90;
-                center.y+=.34f*std::sin(float(GetTime())*3+it->distance);
+                center.y+=.34f*std::sin(animClock*3+it->distance);
             }
             sheet(center,right,up,it->radius,c);
         }
@@ -1275,7 +1310,7 @@ void Renderer::draw(const Track& track, const Bird& bird, float alpha, const Fie
     auto item=nextFeature(track,p.distance,Kind::Pickup);
     if (item && item->distance-p.distance<39) {
         auto pos=track.sample(item->distance).offset(item->side,item->height);
-        pos.y+=.34f*std::sin(float(GetTime())*3+item->distance);
+        pos.y+=.34f*std::sin(animClock*3+item->distance);
         if (Vector3DotProduct(Vector3Subtract(pos,view.position),facing)>0) {
             auto pt=GetWorldToScreenEx(pos,view,split ? 640 : 1280,720);
             DrawCircleV(pt,22,Fade(BLACK,.9f));

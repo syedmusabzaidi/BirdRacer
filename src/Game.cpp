@@ -493,10 +493,15 @@ void Game::fly(Player& p) {
     if (bird.cooldown > cooldown) audio.play(Cue::Roll);
     if (recovering && bird.recovery == 0) audio.play(Cue::Shield,.78f);
     else if (bird.stored != stored)
-        audio.play(Cue::Shield);
+        {
+        audio.play(Cue::Shield,.7f+.12f*int(bird.stored));
+    }
     if (bird.eventId != previousEvent) {
         if (std::string_view(bird.event) == "Checkpoint!") audio.play(Cue::Launch);
         hud.notice(bird.event);
+        constexpr const char* help[]{"","SHIELD: blocks one hit","BOOST: burst of speed","DIRT: drop it behind you",
+            "TELEPORT: swap with the racer ahead","MAGNET: pulls you to rings","PULSE: slows nearby rivals"};
+        if (bird.stored != stored && bird.stored != Powerup::None) hud.notice(help[int(bird.stored)]);
         p.view.burst(track, bird);
     }
     p.view.update(track, bird, seconds);
@@ -550,7 +555,7 @@ void Game::items() {
         Powerup item = b.stored;
         switch (item) {
         case Powerup::Shield:
-            if (b.shield) continue;
+            if (b.shield) { notice(i,"Shield already up"); continue; }
             b.shield = true;
             break;
         case Powerup::Boost:
@@ -601,7 +606,7 @@ void Game::items() {
         }
         b.stored = Powerup::None;
         if (item!=Powerup::Teleport) notice(i,itemName(item));
-        if (i < count) audio.play(item == Powerup::Boost ? Cue::Boost : Cue::Shield);
+        if (i < count) audio.play(item == Powerup::Boost ? Cue::Boost : Cue::Shield, .7f+.12f*int(item));
     }
 }
 
